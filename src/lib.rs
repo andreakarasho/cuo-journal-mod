@@ -454,7 +454,7 @@ impl Journal {
     }
 
     fn spawn(&mut self, cmds: &mut Commands) {
-        let Some(page) = host::page_spawn(PAGE, PAGE_HTML, PAGE_CSS, self.x as i32, self.y as i32) else { return };
+        let Some(page) = host::page_open(PAGE, PAGE_HTML, PAGE_CSS, Some((self.x as i32, self.y as i32))) else { return };
         cmds.entity(Entity::from_bits(page)).insert((
             self.root_node(),
             GlobalZIndex { value: IDLE_Z },
@@ -490,13 +490,13 @@ impl Journal {
         if self.tabs_dirty || old.map(|o| o.1) != Some(self.tab) {
             self.tabs_dirty = false;
             let tabs: String = (0..self.tab_count()).map(|i| tab_html(i, i == self.tab, &self.tab_label(i))).collect();
-            host::page_edit(page, "tabs", &PageChange::Html(tabs));
+            host::page_edit(page, &host::PageTarget::Id("tabs".into()), &PageChange::Html(tabs));
         }
-        host::page_edit(page, "journal", &class(!hovered, "idle"));
+        host::page_edit(page, &host::PageTarget::Id("journal".into()), &class(!hovered, "idle"));
         // A locked window can't be resized, so it must not advertise a grip.
-        host::page_edit(page, "journal", &class(self.locked, "locked"));
-        host::page_edit(page, "opt", &class(self.opt_open, "on"));
-        host::page_edit(page, "lock", &PageChange::Text(if self.locked { "LOCK" } else { "MOVE" }.into()));
+        host::page_edit(page, &host::PageTarget::Id("journal".into()), &class(self.locked, "locked"));
+        host::page_edit(page, &host::PageTarget::Id("opt".into()), &class(self.opt_open, "on"));
+        host::page_edit(page, &host::PageTarget::Id("lock".into()), &PageChange::Text(if self.locked { "LOCK" } else { "MOVE" }.into()));
     }
 
     fn paint_lines(&mut self, page: u64, show_all: bool) {
@@ -544,7 +544,7 @@ impl Journal {
         // to RGB here would be both flatter (no border) and one table entry off.
         // One markup write per change of the list, not per line and not per frame.
         let html: String = picked.iter().rev().map(|l| line_html(&l.font, self.hue_of(l), &l.text)).collect();
-        host::page_edit(page, "lines", &PageChange::Html(html));
+        host::page_edit(page, &host::PageTarget::Id("lines".into()), &PageChange::Html(html));
         self.next_expire = next_expire;
     }
 
@@ -582,7 +582,7 @@ impl Journal {
         let Some(opt) = self.opt else {
             // Just above the journal. Separate window: it never fades.
             let h = OPT_H + OPT_ROW_H * (self.tabs.len() + self.rules.len()) as f32;
-            let Some(opt) = host::page_spawn(OPT_PAGE, OPT_HTML, OPT_CSS, self.x as i32, (self.y - h - 4.0).max(0.0) as i32) else {
+            let Some(opt) = host::page_open(OPT_PAGE, OPT_HTML, OPT_CSS, Some((self.x as i32, (self.y - h - 4.0).max(0.0) as i32))) else {
                 self.opt_open = false;
                 return;
             };
@@ -643,8 +643,8 @@ impl Journal {
                 format!(r#"<div class="row">{}</div>"#, cells.concat())
             })
             .collect();
-        host::page_edit(opt, "tab-rows", &PageChange::Html(tabs));
-        host::page_edit(opt, "rule-rows", &PageChange::Html(rules));
+        host::page_edit(opt, &host::PageTarget::Id("tab-rows".into()), &PageChange::Html(tabs));
+        host::page_edit(opt, &host::PageTarget::Id("rule-rows".into()), &PageChange::Html(rules));
     }
 
     // Typing in an options field: an input whose value moved since the last read.
